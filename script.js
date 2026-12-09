@@ -398,6 +398,25 @@ async function sha256Fichier(fichier) {
   return sha256Octets(await fichier.arrayBuffer());
 }
 
+// Compare deux fichiers sur leur CONTENU (octets), jamais sur leur nom.
+// Chaque fichier est lu une seule fois ; on hache ces octets, puis on compare les deux empreintes.
+// Si elles diffèrent, on indique aussi les tailles et la position du premier octet différent.
+async function comparerFichiers(fichier1, fichier2) {
+  const [buf1, buf2] = await Promise.all([fichier1.arrayBuffer(), fichier2.arrayBuffer()]);
+  const [h1, h2] = await Promise.all([sha256Octets(buf1), sha256Octets(buf2)]);
+  const o1 = new Uint8Array(buf1), o2 = new Uint8Array(buf2);
+
+  let difference = -1;   // position (à partir de 1) du premier octet différent
+  if (h1 !== h2) {
+    const min = Math.min(o1.length, o2.length);
+    difference = min + 1;   // si l'un est le début de l'autre : la différence commence après
+    for (let i = 0; i < min; i++) {
+      if (o1[i] !== o2[i]) { difference = i + 1; break; }
+    }
+  }
+  return { h1: h1, h2: h2, identiques: h1 === h2, taille1: o1.length, taille2: o2.length, difference: difference };
+}
+
 // Bonus : essaie AAAA, AAAB... ZZZZ et garde le mot de passe qui a la bonne empreinte.
 // Par paquets de 4000 pour ne pas bloquer la page ; rapport(pourcentage) met à jour l'affichage.
 async function casserMotDePasse(empreinte, rapport) {
@@ -417,5 +436,4 @@ async function casserMotDePasse(empreinte, rapport) {
   }
   return null;
 }
-
 
