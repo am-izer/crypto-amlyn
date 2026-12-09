@@ -4,8 +4,15 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 // Garde uniquement les lettres A-Z : retire accents, espaces, ponctuation, chiffres
 // "Ça va ?" -> "CAVA"
+// Ligatures : la décomposition des accents ne les sépare pas, on les remplace à la main
+// "cœur" -> "COEUR", "ex æquo" -> "EX AEQUO"
+function remplacerLigatures(texte) {
+  return texte.replace(/œ/g, "oe").replace(/Œ/g, "OE").replace(/æ/g, "ae").replace(/Æ/g, "AE");
+}
+
 function nettoyer(texte) {
-  return texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "")  // é -> e, ç -> c
+  return remplacerLigatures(texte)
+              .normalize("NFD").replace(/[\u0300-\u036f]/g, "")  // é -> e, ç -> c
               .toUpperCase().replace(/[^A-Z]/g, "");
 }
 
@@ -191,7 +198,7 @@ function forceBruteCouches(texte, couches) {
 // Convention du TP 2 : majuscules, accents retirés, mais espaces, chiffres et
 // ponctuation recopiés tels quels. La clé n'avance que sur les lettres.
 function sansAccents(texte) {
-  return texte.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+  return remplacerLigatures(texte).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 }
 
 // sens = +1 pour chiffrer, -1 pour déchiffrer
@@ -234,6 +241,19 @@ function casserVigenere(texte, L) {
     cle += ALPHABET[decalage];
   }
   return cle;
+}
+
+// Un texte trop court ne donne pas assez de lettres par colonne pour que
+// "la lettre la plus fréquente = E" soit fiable. Renvoie un avertissement ou "".
+const LETTRES_PAR_COLONNE_MIN = 25;
+
+function avertissementCasseur(texte, L) {
+  let lettres = nettoyer(texte).length;
+  let parColonne = Math.floor(lettres / L);
+  if (parColonne >= LETTRES_PAR_COLONNE_MIN) return "";
+  return "Attention : texte trop court (" + lettres + " lettres, soit " + parColonne +
+         " par colonne). Le résultat n'est pas fiable : il faut au moins " +
+         LETTRES_PAR_COLONNE_MIN * L + " lettres pour une clé de " + L + " lettres.";
 }
 
 // Longueur inconnue : on essaie L = 2 à 10. Pour chaque L, on casse la clé,

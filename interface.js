@@ -290,6 +290,11 @@ $("vigCasser").addEventListener("click", () => {
 
   $("vigCle").value = cle;
   afficher("vigResultat", vigenereDechiffrer(texte, cle), info);
+
+  // Avertissement si le texte est trop court pour que le casseur soit fiable
+  const longueur = L === "" ? casserVigenereSansLongueur(texte).choisi.longueur : +L;
+  const alerte = avertissementCasseur(texte, longueur);
+  if (alerte) $("vigInfo").textContent = info + " — " + alerte;
 });
 
 

@@ -104,6 +104,13 @@ petite** longueur dont l'écart est proche du meilleur.
 
 ![Bonus](captures/bonus.png)
 
+### Corrections après la remarque de l'enseignant
+- **Ligatures :** « œ » et « æ » ne sont pas décomposées comme les accents. `remplacerLigatures()` les
+  transforme en OE et AE avant le chiffrement : « cœur » devient COEUR, et la clé avance bien sur les deux
+  lettres. Avant, « œ » était recopié sans être chiffré, ce qui décalait la clé pour tout le reste du message.
+- **Texte trop court :** `avertissementCasseur(texte, L)` prévient quand il y a moins de 25 lettres par
+  colonne : « la lettre la plus fréquente est un E » n'est alors plus fiable.
+
 ---
 
 ## Brique 3 · RSA jouet et empreintes SHA-256
