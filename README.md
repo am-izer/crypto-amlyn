@@ -180,7 +180,6 @@ petite** longueur dont l'écart est proche du meilleur.
 - **Code :** `sha256Fichier(fichier)` calcule l'empreinte du contenu du fichier. Pour comparer deux fichiers,
   on compare leurs empreintes : identiques si elles sont égales, modifiés sinon.
 
-![SHA-256 : comparaison de deux fichiers](captures/sha-comparer.png)
 
 #### Bonus : retrouver un mot de passe
 - **Code :** `casserMotDePasse(empreinte)` essaie AAAA… ZZZZ (26⁴ = 456 976 mots) par paquets et affiche
