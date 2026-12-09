@@ -306,7 +306,8 @@ select {
   width: 100%;
 }
 
-input[type="number"] {
+input[type="number"],
+input[type="file"] {
   font: 16px var(--mono);
   border: 1.5px solid var(--trait);
   border-radius: 6px;
@@ -374,6 +375,10 @@ input[type="number"] {
   border-radius: 4px;
 }
 
+.onglets { flex-wrap: wrap; }
+input[type="file"] { background: var(--blanc); }
+.resultat { overflow-wrap: anywhere; }
+
 /* ---------- Mobile ---------- */
 @media (max-width: 760px) {
   .entete { flex-direction: column-reverse; align-items: flex-start; padding-top: 28px; }
@@ -385,3 +390,4 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .roue .int { transition: none; }
 }
+
