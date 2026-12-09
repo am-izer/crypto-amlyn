@@ -26,6 +26,8 @@
     <button class="onglet" data-panneau="transposition" role="tab">Transposition</button>
     <button class="onglet" data-panneau="couches" role="tab">Multi-couches</button>
     <button class="onglet" data-panneau="vigenere" role="tab">Vigenère</button>
+    <button class="onglet" data-panneau="rsa" role="tab">RSA</button>
+    <button class="onglet" data-panneau="sha" role="tab">SHA-256</button>
   </nav>
 
   <main>
@@ -240,6 +242,96 @@
             <summary>Longueurs essayées</summary>
             <ol id="vigListe"></ol>
           </details>
+        </div>
+      </div>
+    </section>
+    <!-- ===================== RSA ===================== -->
+    <section class="panneau" id="rsa">
+      <p class="explication">
+        RSA jouet : deux clés. La clé publique (n, e) chiffre, la clé privée (n, d) déchiffre.
+        Chaque lettre est chiffrée seule (A = 0 … Z = 25) : c = m<sup>e</sup> mod n,
+        puis m = c<sup>d</sup> mod n. Le casseur factorise n en essayant les diviseurs 2, 3, 4…
+      </p>
+
+      <div class="atelier">
+        <div class="zone">
+          <label>Fabriquer les clés : p, q, e</label>
+          <div class="ligne-cle">
+            <input type="number" id="rsaP" placeholder="p" value="61">
+            <input type="number" id="rsaQ" placeholder="q" value="53">
+            <input type="number" id="rsaE" placeholder="e" value="17">
+          </div>
+          <div class="actions">
+            <button class="principal" id="rsaGenerer">Fabriquer les clés</button>
+          </div>
+
+          <label for="rsaN">Clé : n, e (publique) ou n, d (privée)</label>
+          <div class="ligne-cle">
+            <input type="number" id="rsaN" placeholder="n">
+            <input type="number" id="rsaEc" placeholder="e">
+            <input type="number" id="rsaD" placeholder="d">
+          </div>
+
+          <label for="rsaTexte">Message : un mot, un nombre, ou des nombres séparés par des espaces</label>
+          <textarea id="rsaTexte" placeholder="BSD   ou   65   ou   1 2 27"></textarea>
+
+
+          <div class="actions">
+            <button class="principal" id="rsaChiffrer">Chiffrer</button>
+            <button id="rsaDechiffrer">Déchiffrer</button>
+            <button id="rsaCasser">Casser (n et e seulement)</button>
+          </div>
+        </div>
+
+        <div class="zone sortie">
+          <div class="sortie-entete">
+            <span>Résultat</span>
+            <button class="copier" data-cible="rsaResultat">Copier</button>
+          </div>
+          <p class="info" id="rsaInfo"></p>
+          <p class="resultat" id="rsaResultat">Le résultat s'affichera ici.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SHA-256 ===================== -->
+    <section class="panneau" id="sha">
+      <p class="explication">
+        Une empreinte SHA-256 fait 64 caractères hexadécimaux. Même entrée, même empreinte ;
+        un seul caractère changé et tout change. Hacher n'est pas chiffrer : on ne revient pas en arrière,
+        mais un mot de passe court se retrouve par force brute.
+      </p>
+
+      <div class="atelier">
+        <div class="zone">
+          <label for="shaTexte">Texte</label>
+          <textarea id="shaTexte" placeholder="abc"></textarea>
+          <div class="actions">
+            <button class="principal" id="shaHacher">Hacher le texte</button>
+          </div>
+
+          <label for="shaFichier1">Fichier (empreinte) · ou comparer deux fichiers</label>
+          <input type="file" id="shaFichier1">
+          <input type="file" id="shaFichier2">
+          <div class="actions">
+            <button id="shaHacherFichier">Hacher le fichier 1</button>
+            <button id="shaComparer">Comparer 1 et 2</button>
+          </div>
+
+          <label for="shaEmpreinte">Bonus · retrouver un mot de passe de 4 lettres</label>
+          <input type="text" id="shaEmpreinte" placeholder="empreinte SHA-256 (64 caractères)" spellcheck="false" autocomplete="off">
+          <div class="actions">
+            <button id="shaForce">Force brute AAAA → ZZZZ</button>
+          </div>
+        </div>
+
+        <div class="zone sortie">
+          <div class="sortie-entete">
+            <span>Résultat</span>
+            <button class="copier" data-cible="shaResultat">Copier</button>
+          </div>
+          <p class="info" id="shaInfo"></p>
+          <p class="resultat" id="shaResultat">Le résultat s'affichera ici.</p>
         </div>
       </div>
     </section>
