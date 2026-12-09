@@ -110,47 +110,63 @@ petite** longueur dont l'écart est proche du meilleur.
 
 ### RSA jouet (partie A), onglet « RSA »
 - **Principe :** deux clés. Clé publique (n, e) pour chiffrer, clé privée (n, d) pour déchiffrer.
-  On choisit deux nombres premiers p et q, puis n = p × q et φ = (p − 1)(q − 1).
-- **Code (sans bibliothèque, sans `**` ni `pow`) :**
+  Aucune bibliothèque, sans `**` ni `pow` : tout est fait avec des boucles et des modulos.
+
+#### Fabriquer les clés
+- **Principe :** on choisit deux nombres premiers p et q, puis n = p × q et φ = (p − 1)(q − 1).
+- **Code :**
   - `eValide(e, phi)` : aucun nombre de 2 à e ne divise à la fois e et φ ;
   - `trouverD(e, phi)` : essaie d = 1, 2, 3… jusqu'à `(e × d) % φ === 1` ;
   - `rsaCles(p, q, e)` : calcule n, φ, d. Elle vérifie que p et q sont premiers et différents, que n > 25
-    et que e est premier avec φ ;
-  - `puissanceMod(m, e, n)` : `r = 1`, puis e fois `r = (r × m) % n` ;
-  - `rsaChiffrerEntree` / `rsaDechiffrerEntree` : le type d'entrée est détecté automatiquement.
+    et que e est premier avec φ.
 
-| Bouton | Entrée | Traitement |
-|---|---|---|
-| Chiffrer | un nombre (`65`) | chiffré directement |
-| Chiffrer | un mot (`BSD`) | lettres → nombres (A = 0 … Z = 25), chaque lettre chiffrée seule |
-| Déchiffrer | un nombre (`2790`) | résultat numérique, jamais converti en lettre (`65`) |
-| Déchiffrer | plusieurs nombres (`1 2 27`) | chaque nombre déchiffré, puis converti en lettres (`BSD`) |
-
-- **Casseur :** `rsaCasser(n, e)` essaie les diviseurs 2, 3, 4… de n pour trouver p, en déduit q, φ puis d,
-  et l'outil déchiffre le message. Cela marche parce que n est petit ; avec 2048 bits, c'est hors de portée.
-
-| Clés | Entrée | Sortie |
-|---|---|---|
-| p = 5, q = 11, e = 3 | | n = 55, φ = 40, d = 27 |
-| n = 55, e = 3 | 9 | 14 |
-| n = 55, e = 3 | BSD | 1 2 27 |
-| n = 55, d = 27 | 1 2 27 | BSD |
-| p = 61, q = 53, e = 17 | 65 | 2790 (n = 3233, d = 2753) |
-| n = 3233, d = 2753 | 2790 | 65 |
+| p, q, e | n | φ | d |
+|---|---|---|---|
+| 5, 11, 3 | 55 | 40 | 27 |
+| 61, 53, 17 | 3233 | 3120 | 2753 |
 
 ![RSA : fabrication des clés](captures/rsa-cles.png)
 
+#### Chiffrer
+- **Code :** `puissanceMod(m, e, n)` : `r = 1`, puis e fois `r = (r × m) % n`. `rsaChiffrerEntree` détecte
+  automatiquement le type d'entrée et utilise la clé publique (n, e) des champs.
+  - un **nombre** est chiffré directement ;
+  - un **mot** est converti en nombres (A = 0 … Z = 25), chaque lettre étant chiffrée seule.
+
+| Clés | Entrée | Sortie |
+|---|---|---|
+| n = 55, e = 3 | 9 | 14 |
+| n = 55, e = 3 | BSD | 1 2 27 |
+| n = 3233, e = 17 | 65 | 2790 |
+
 ![RSA : chiffrer](captures/rsa-chiffrer.png)
 
+#### Déchiffrer
+- **Code :** `rsaDechiffrerEntree` utilise la clé privée (n, d) avec la même `puissanceMod`.
+  - un **nombre seul** donne un résultat numérique, jamais converti en lettre ;
+  - **plusieurs nombres** sont déchiffrés un par un, puis convertis en lettres.
+
+| Clés | Entrée | Sortie |
+|---|---|---|
+| n = 55, d = 27 | 14 | 9 |
+| n = 55, d = 27 | 1 2 27 | BSD |
+| n = 3233, d = 2753 | 2790 | 65 |
+
 ![RSA : déchiffrer](captures/rsa-dechiffrer.png)
+
+#### Casseur
+- **Code :** `rsaCasser(n, e)` essaie les diviseurs 2, 3, 4… de n pour trouver p, en déduit q, φ puis d,
+  et l'outil déchiffre le message. Cela marche parce que n est petit ; avec 2048 bits, c'est hors de portée.
+- **Exemple :** n = 55, e = 3 et le message `1 2 27` : n = 5 × 11, φ = 40, d = 27, résultat `BSD`.
 
 ![RSA : casseur](captures/rsa-casseur.png)
 
 ### Empreintes SHA-256 (partie B), onglet « SHA-256 »
 - **Code :** `crypto.subtle.digest("SHA-256", …)` du navigateur (bibliothèque standard), résultat converti en
-  hexadécimal (`versHex`). `sha256Texte`, `sha256Fichier` ; la comparaison de deux fichiers compare leurs empreintes.
-- **Bonus :** `casserMotDePasse(empreinte)` essaie AAAA… ZZZZ (26⁴ = 456 976 mots) par paquets et affiche
-  le mot de passe dont l'empreinte correspond.
+  hexadécimal (`versHex`).
+
+#### Empreinte d'un texte
+- **Code :** `sha256Texte(texte)`. Le texte est haché tel quel, sans nettoyage.
 
 | Entrée | Empreinte |
 |---|---|
@@ -160,7 +176,15 @@ petite** longueur dont l'écart est proche du meilleur.
 
 ![SHA-256 : texte](captures/sha-texte.png)
 
+#### Empreinte d'un fichier et comparaison
+- **Code :** `sha256Fichier(fichier)` calcule l'empreinte du contenu du fichier. Pour comparer deux fichiers,
+  on compare leurs empreintes : identiques si elles sont égales, modifiés sinon.
+
 ![SHA-256 : comparaison de deux fichiers](captures/sha-comparer.png)
+
+#### Bonus : retrouver un mot de passe
+- **Code :** `casserMotDePasse(empreinte)` essaie AAAA… ZZZZ (26⁴ = 456 976 mots) par paquets et affiche
+  le mot de passe dont l'empreinte correspond.
 
 ![SHA-256 : bonus](captures/sha-force.png)
 
