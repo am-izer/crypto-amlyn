@@ -252,3 +252,170 @@ function casserVigenereSansLongueur(texte) {
   let choisi = essais.find(e => e.ecart <= meilleur * 1.5);
   return { choisi: choisi, essais: essais };
 }
+
+
+// ===================== RSA JOUET (TP 3, partie A) =====================
+// Aucune bibliothèque : tout est fait avec des boucles et des modulos.
+
+// Vérifie e : aucun nombre de 2 à e ne doit diviser à la fois e et φ
+function eValide(e, phi) {
+  for (let i = 2; i <= e; i++) {
+    if (e % i === 0 && phi % i === 0) return false;
+  }
+  return true;
+}
+
+// Trouve d : on essaie d = 1, 2, 3... jusqu'à (e × d) mod φ = 1
+function trouverD(e, phi) {
+  for (let d = 1; d < phi; d++) {
+    if ((e * d) % phi === 1) return d;
+  }
+  throw new Error("Pas d'inverse de e modulo φ : e n'est pas premier avec φ.");
+}
+
+// Un nombre est premier si aucun entier de 2 à sa racine ne le divise
+function estPremier(x) {
+  if (x < 2) return false;
+  for (let i = 2; i * i <= x; i++) if (x % i === 0) return false;
+  return true;
+}
+
+// Au-delà, (r × m) dépasserait la précision des nombres JavaScript (2^53)
+const N_MAX = 94000000;
+
+// Fabrique les clés à partir de p, q, e
+function rsaCles(p, q, e) {
+  if (![p, q, e].every(Number.isInteger) || p < 2 || q < 2 || e < 2) {
+    throw new Error("p, q et e doivent être des nombres entiers (au moins 2).");
+  }
+  if (!estPremier(p)) throw new Error("p = " + p + " n'est pas un nombre premier.");
+  if (!estPremier(q)) throw new Error("q = " + q + " n'est pas un nombre premier.");
+  if (p === q) throw new Error("p et q doivent être différents.");
+  const n = p * q;
+  const phi = (p - 1) * (q - 1);
+  if (n <= 25) throw new Error("Il faut n > 25 pour chiffrer des lettres (ici n = " + n + ").");
+  if (n > N_MAX) throw new Error("n = " + n + " est trop grand pour cet outil (maximum " + N_MAX + ").");
+  if (e >= phi) throw new Error("e doit être inférieur à φ = " + phi + ".");
+  if (!eValide(e, phi)) throw new Error("e = " + e + " n'est pas premier avec φ = " + phi + ".");
+  return { n: n, phi: phi, e: e, d: trouverD(e, phi) };
+}
+
+// m^e mod n : r = 1, puis on répète e fois r = (r × m) mod n
+function puissanceMod(m, e, n) {
+  let r = 1;
+  for (let i = 0; i < e; i++) r = (r * m) % n;
+  return r;
+}
+
+function rsaChiffrerNombre(m, e, n)   { return puissanceMod(m, e, n); }
+function rsaDechiffrerNombre(c, d, n) { return puissanceMod(c, d, n); }
+
+// Mot -> liste de nombres (A = 0 ... Z = 25), une lettre à la fois
+function rsaChiffrerMot(texte, e, n) {
+  return [...nettoyer(texte)].map(c => puissanceMod(ALPHABET.indexOf(c), e, n));
+}
+
+// Liste de nombres -> mot
+function rsaDechiffrerMot(nombres, d, n) {
+  return nombres.map(c => ALPHABET[puissanceMod(c, d, n)] || "?").join("");
+}
+
+// Lit une suite d'entiers positifs séparés par des espaces (ou , ;). Renvoie null si ce n'en est pas une.
+function lireNombresRSA(texte) {
+  const morceaux = texte.trim().split(/[\s,;]+/).filter(Boolean);
+  if (morceaux.length === 0 || !morceaux.every(m => /^\d+$/.test(m))) return null;
+  return morceaux.map(Number);
+}
+
+// Chiffre une entrée avec la clé publique (n, e).
+// mode : "auto" (nombres -> nombres, sinon texte), "texte" ou "nombre".
+// Renvoie { resultat, mode }.
+function rsaChiffrerEntree(texte, e, n, mode) {
+  const nombres = lireNombresRSA(texte);
+  if (!mode || mode === "auto") mode = nombres ? "nombre" : "texte";
+
+  if (mode === "nombre") {
+    if (!nombres) throw new Error("Mode nombres : écris des entiers positifs séparés par des espaces.");
+    const trop = nombres.find(m => m >= n);
+    if (trop !== undefined) throw new Error("Le nombre " + trop + " doit être inférieur à n = " + n + ".");
+    return { resultat: nombres.map(m => puissanceMod(m, e, n)).join(" "), mode: "nombre" };
+  }
+
+  if (/\d/.test(texte)) throw new Error("Un texte ne doit contenir que des lettres. Pour chiffrer des nombres, écris uniquement des nombres.");
+  if (nettoyer(texte) === "") throw new Error("Écris un mot (lettres A à Z) ou des nombres.");
+  if (n <= 25) throw new Error("Il faut n > 25 pour chiffrer des lettres.");
+  return { resultat: rsaChiffrerMot(texte, e, n).join(" "), mode: "texte" };
+}
+
+// Déchiffre une suite de nombres avec la clé privée (n, d).
+// auto : un seul nombre -> nombre ; plusieurs nombres qui donnent tous 0..25 -> lettres ; sinon nombres.
+// Un résultat numérique n'est jamais converti en lettre sans que ce soit le mode texte (ou auto cohérent).
+function rsaDechiffrerEntree(texte, d, n, mode) {
+  const nombres = lireNombresRSA(texte);
+  if (!nombres) throw new Error("Pour déchiffrer, écris des nombres entiers positifs séparés par des espaces.");
+  const trop = nombres.find(c => c >= n);
+  if (trop !== undefined) throw new Error("Le nombre " + trop + " doit être inférieur à n = " + n + ".");
+
+  const clairs = nombres.map(c => puissanceMod(c, d, n));
+  const toutesLettres = clairs.every(m => m <= 25);
+  if (!mode || mode === "auto") mode = (nombres.length > 1 && toutesLettres) ? "texte" : "nombre";
+
+  if (mode === "texte") {
+    if (!toutesLettres) throw new Error("Le résultat contient un nombre supérieur à 25 : ce n'est pas une lettre. Choisis le mode Nombres.");
+    return { resultat: clairs.map(m => ALPHABET[m]).join(""), mode: "texte" };
+  }
+  return { resultat: clairs.join(" "), mode: "nombre" };
+}
+
+// Casse RSA : on cherche p en essayant les diviseurs de n (2, 3, 4...)
+function rsaCasser(n, e) {
+  for (let p = 2; p * p <= n; p++) {
+    if (n % p === 0) {
+      const q = n / p;
+      const phi = (p - 1) * (q - 1);
+      return { p: p, q: q, phi: phi, d: trouverD(e, phi) };
+    }
+  }
+  throw new Error("n est premier : impossible de le factoriser.");
+}
+
+
+// ===================== SHA-256 (TP 3, partie B) =====================
+// On utilise la bibliothèque standard du navigateur : crypto.subtle
+function versHex(buffer) {
+  return [...new Uint8Array(buffer)].map(o => o.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256Octets(octets) {
+  return versHex(await crypto.subtle.digest("SHA-256", octets));
+}
+
+function sha256Texte(texte) {
+  return sha256Octets(new TextEncoder().encode(texte));
+}
+
+async function sha256Fichier(fichier) {
+  return sha256Octets(await fichier.arrayBuffer());
+}
+
+// Bonus : essaie AAAA, AAAB... ZZZZ et garde le mot de passe qui a la bonne empreinte.
+// Par paquets de 4000 pour ne pas bloquer la page ; rapport(pourcentage) met à jour l'affichage.
+async function casserMotDePasse(empreinte, rapport) {
+  empreinte = empreinte.trim().toLowerCase();
+  const encodeur = new TextEncoder();
+  const total = 26 ** 4;
+  const mot = (i) => ALPHABET[Math.floor(i / 17576)] + ALPHABET[Math.floor(i / 676) % 26] +
+                     ALPHABET[Math.floor(i / 26) % 26] + ALPHABET[i % 26];
+  for (let debut = 0; debut < total; debut += 4000) {
+    const fin = Math.min(debut + 4000, total);
+    const mots = [];
+    for (let i = debut; i < fin; i++) mots.push(mot(i));
+    const hashs = await Promise.all(mots.map(m => sha256Octets(encodeur.encode(m))));
+    const trouve = hashs.indexOf(empreinte);
+    if (trouve !== -1) return mots[trouve];
+    if (rapport) rapport(Math.round(fin * 100 / total));
+  }
+  return null;
+}
+
+
