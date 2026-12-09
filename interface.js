@@ -360,6 +360,7 @@ $("rsaCasser").addEventListener("click", () => {
 // ---------- SHA-256 ----------
 $("shaHacher").addEventListener("click", async () => {
   // Ici le texte est haché tel quel (pas de nettoyage), même vide
+  $("shaResultat").style.whiteSpace = "";
   afficher("shaResultat", await sha256Texte($("shaTexte").value), "SHA-256 du texte (" + $("shaTexte").value.length + " caractères)");
   $("shaResultat").style.wordBreak = "break-all";
 });
@@ -367,15 +368,26 @@ $("shaHacher").addEventListener("click", async () => {
 $("shaHacherFichier").addEventListener("click", async () => {
   const f = $("shaFichier1").files[0];
   if (!f) return afficherErreur("shaResultat", "Choisis d'abord le fichier 1.");
+  $("shaResultat").style.whiteSpace = "";
   afficher("shaResultat", await sha256Fichier(f), "SHA-256 de " + f.name);
 });
 
 $("shaComparer").addEventListener("click", async () => {
   const f1 = $("shaFichier1").files[0], f2 = $("shaFichier2").files[0];
   if (!f1 || !f2) return afficherErreur("shaResultat", "Choisis les deux fichiers.");
-  const [h1, h2] = await Promise.all([sha256Fichier(f1), sha256Fichier(f2)]);
-  afficher("shaResultat", h1 === h2 ? "Identiques" : "Modifiés (empreintes différentes)",
-    f1.name + " : " + h1.slice(0, 16) + "… · " + f2.name + " : " + h2.slice(0, 16) + "…");
+  try {
+    // Comparaison sur le contenu (octets) : les noms ne servent qu'à l'affichage
+    const r = await comparerFichiers(f1, f2);
+    $("shaResultat").style.whiteSpace = "pre-wrap";
+    $("shaResultat").style.wordBreak = "break-all";
+    let info = f1.name + " (" + r.taille1 + " octets) · " + f2.name + " (" + r.taille2 + " octets)";
+    if (!r.identiques) info += " · premier octet différent : n° " + r.difference;
+    afficher("shaResultat",
+      (r.identiques ? "Identiques (mêmes octets)" : "Modifiés (empreintes différentes)") +
+      "\nFichier 1 : " + r.h1 + "\nFichier 2 : " + r.h2, info);
+  } catch (erreur) {
+    afficherErreur("shaResultat", "Lecture impossible : " + erreur.message);
+  }
 });
 
 $("shaForce").addEventListener("click", async () => {
@@ -391,4 +403,3 @@ $("shaForce").addEventListener("click", async () => {
 
 // Résultats vides au départ
 document.querySelectorAll(".resultat").forEach((r) => r.classList.add("vide"));
-
