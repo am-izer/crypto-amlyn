@@ -160,14 +160,14 @@ petite** longueur dont l'écart est proche du meilleur.
 | n = 55, d = 27 | 1 2 27 | BSD |
 | n = 3233, d = 2753 | 2790 | 65 |
 
-![RSA : déchiffrer](captures/rsa-dechiffrer.png)
+![RSA : déchiffrer](captures/Flag%20_RSA.jpeg)
 
 #### Casseur
 - **Code :** `rsaCasser(n, e)` essaie les diviseurs 2, 3, 4… de n pour trouver p, en déduit q, φ puis d,
   et l'outil déchiffre le message. Cela marche parce que n est petit ; avec 2048 bits, c'est hors de portée.
 - **Exemple :** n = 55, e = 3 et le message `1 2 27` : n = 5 × 11, φ = 40, d = 27, résultat `BSD`.
 
-![RSA : casseur](captures/rsa-casseur.png)
+![RSA : casseur](captures/Flag%20_casse%20_RSA.jpeg)
 
 ### Empreintes SHA-256 (partie B), onglet « SHA-256 »
 - **Code :** `crypto.subtle.digest("SHA-256", …)` du navigateur (bibliothèque standard), résultat converti en
@@ -205,5 +205,4 @@ petite** longueur dont l'écart est proche du meilleur.
 - La fabrication des clés RSA est limitée à n ≤ 94 000 000 : au-delà, les multiplications dépassent la précision des nombres JavaScript.
 - Chaque lettre étant chiffrée seule, ce RSA jouet est une simple substitution (une lettre donne toujours le
   même nombre) : il sert à comprendre le principe, pas à protéger un message.
-
 
