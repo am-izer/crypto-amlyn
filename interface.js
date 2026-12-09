@@ -32,7 +32,7 @@ document.querySelectorAll(".onglet").forEach((onglet) => {
     onglet.classList.add("actif");
     $(onglet.dataset.panneau).classList.add("actif");
     // La remarque ne concerne que les techniques du TP 1 (Vigenère garde la ponctuation)
-    $("remarque").hidden = onglet.dataset.panneau === "vigenere";
+    $("remarque").hidden = ["vigenere", "rsa", "sha"].includes(onglet.dataset.panneau);
   });
 });
 
@@ -293,5 +293,102 @@ $("vigCasser").addEventListener("click", () => {
 });
 
 
+// ---------- RSA ----------
+// Lit un champ de clé : entier positif obligatoire, sinon null
+function lireCle(id) {
+  const v = $(id).value.trim();
+  return /^\d+$/.test(v) && +v > 0 ? +v : null;
+}
+
+const texteRSAVide = () => $("rsaTexte").value.trim() === "";
+const NOMS_MODE = { nombre: "nombres", texte: "texte" };
+
+$("rsaGenerer").addEventListener("click", () => {
+  try {
+    const c = rsaCles(+$("rsaP").value, +$("rsaQ").value, +$("rsaE").value);
+    $("rsaN").value = c.n; $("rsaEc").value = c.e; $("rsaD").value = c.d;
+    afficher("rsaResultat", "n = " + c.n + "\nφ = " + c.phi + "\nd = " + c.d,
+      "Clé publique (" + c.n + ", " + c.e + ") · clé privée (" + c.n + ", " + c.d + ")");
+    $("rsaResultat").style.whiteSpace = "pre-wrap";
+  } catch (erreur) {
+    afficherErreur("rsaResultat", erreur.message);
+  }
+});
+
+$("rsaChiffrer").addEventListener("click", () => {
+  const n = lireCle("rsaN"), e = lireCle("rsaEc");
+  if (!n || !e) return afficherErreur("rsaResultat", "Renseigne n et e (clé publique) : entiers positifs, ou fabrique les clés.");
+  if (texteRSAVide()) return afficherErreur("rsaResultat", "Écris un mot (BSD) ou un nombre (65).");
+  try {
+    const r = rsaChiffrerEntree($("rsaTexte").value, e, n, "auto");
+    $("rsaResultat").style.whiteSpace = "";
+    afficher("rsaResultat", r.resultat, "Chiffré (" + NOMS_MODE[r.mode] + ") avec (n = " + n + ", e = " + e + ")");
+  } catch (erreur) {
+    afficherErreur("rsaResultat", erreur.message);
+  }
+});
+
+$("rsaDechiffrer").addEventListener("click", () => {
+  const n = lireCle("rsaN"), d = lireCle("rsaD");
+  if (!n || !d) return afficherErreur("rsaResultat", "Renseigne n et d (clé privée) : entiers positifs, ou fabrique les clés.");
+  if (texteRSAVide()) return afficherErreur("rsaResultat", "Écris un nombre (2790) ou des nombres séparés par des espaces (1 2 27).");
+  try {
+    const r = rsaDechiffrerEntree($("rsaTexte").value, d, n, "auto");
+    $("rsaResultat").style.whiteSpace = "";
+    afficher("rsaResultat", r.resultat, "Déchiffré (" + NOMS_MODE[r.mode] + ") avec (n = " + n + ", d = " + d + ")");
+  } catch (erreur) {
+    afficherErreur("rsaResultat", erreur.message);
+  }
+});
+
+$("rsaCasser").addEventListener("click", () => {
+  const n = lireCle("rsaN"), e = lireCle("rsaEc");
+  if (!n || !e) return afficherErreur("rsaResultat", "Renseigne n et e (clé publique) : entiers positifs.");
+  if (texteRSAVide()) return afficherErreur("rsaResultat", "Écris le message chiffré : des nombres séparés par des espaces.");
+  try {
+    const r = rsaCasser(n, e);
+    $("rsaD").value = r.d;
+    const m = rsaDechiffrerEntree($("rsaTexte").value, r.d, n, "auto");
+    $("rsaResultat").style.whiteSpace = "";
+    afficher("rsaResultat", m.resultat);   // uniquement le résultat retrouvé
+  } catch (erreur) {
+    afficherErreur("rsaResultat", erreur.message);
+  }
+});
+
+
+// ---------- SHA-256 ----------
+$("shaHacher").addEventListener("click", async () => {
+  // Ici le texte est haché tel quel (pas de nettoyage), même vide
+  afficher("shaResultat", await sha256Texte($("shaTexte").value), "SHA-256 du texte (" + $("shaTexte").value.length + " caractères)");
+  $("shaResultat").style.wordBreak = "break-all";
+});
+
+$("shaHacherFichier").addEventListener("click", async () => {
+  const f = $("shaFichier1").files[0];
+  if (!f) return afficherErreur("shaResultat", "Choisis d'abord le fichier 1.");
+  afficher("shaResultat", await sha256Fichier(f), "SHA-256 de " + f.name);
+});
+
+$("shaComparer").addEventListener("click", async () => {
+  const f1 = $("shaFichier1").files[0], f2 = $("shaFichier2").files[0];
+  if (!f1 || !f2) return afficherErreur("shaResultat", "Choisis les deux fichiers.");
+  const [h1, h2] = await Promise.all([sha256Fichier(f1), sha256Fichier(f2)]);
+  afficher("shaResultat", h1 === h2 ? "Identiques" : "Modifiés (empreintes différentes)",
+    f1.name + " : " + h1.slice(0, 16) + "… · " + f2.name + " : " + h2.slice(0, 16) + "…");
+});
+
+$("shaForce").addEventListener("click", async () => {
+  const empreinte = $("shaEmpreinte").value.trim();
+  if (!/^[0-9a-fA-F]{64}$/.test(empreinte)) return afficherErreur("shaResultat", "L'empreinte doit faire 64 caractères hexadécimaux.");
+  $("shaForce").disabled = true;
+  const mot = await casserMotDePasse(empreinte, (p) => ($("shaInfo").textContent = "Recherche… " + p + " %"));
+  $("shaForce").disabled = false;
+  if (mot) afficher("shaResultat", mot);
+  else afficherErreur("shaResultat", "Aucun mot de 4 lettres majuscules ne correspond.");
+});
+
+
 // Résultats vides au départ
 document.querySelectorAll(".resultat").forEach((r) => r.classList.add("vide"));
+
