@@ -1,7 +1,8 @@
 # Crypto Amlyn 🔐
 
 Outil de cryptographie classique (projet CryptoBox), construit brique par brique au fil des séances de TP.
-Tous les algorithmes sont codés à la main en JavaScript, sans bibliothèque de cryptographie.
+Les chiffrements et RSA sont codés à la main en JavaScript. Seul SHA-256 utilise la bibliothèque standard
+du navigateur (`crypto.subtle`).
 
 **Version en ligne :** https://am-izer.github.io/crypto-amlyn/
 
@@ -201,7 +202,7 @@ petite** longueur dont l'écart est proche du meilleur.
   des lettres en français.
 - Le casseur de Vigenère a besoin d'un texte assez long : sur quelques mots, la lettre la plus fréquente
   d'une colonne n'est pas forcément un E.
-- RSA est limité à n ≤ 94 000 000 : au-delà, les multiplications dépassent la précision des nombres JavaScript.
+- La fabrication des clés RSA est limitée à n ≤ 94 000 000 : au-delà, les multiplications dépassent la précision des nombres JavaScript.
 - Chaque lettre étant chiffrée seule, ce RSA jouet est une simple substitution (une lettre donne toujours le
   même nombre) : il sert à comprendre le principe, pas à protéger un message.
 
