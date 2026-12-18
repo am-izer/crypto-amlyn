@@ -169,9 +169,60 @@ petite** longueur dont l'écart est proche du meilleur.
 
 ![RSA : casseur](captures/Flag%20_casse%20_RSA.jpeg)
 
+#### Théorie : pourquoi RSA est sûr
+- **Fonction à sens unique avec « trappe » :** multiplier deux nombres premiers p et q pour obtenir
+  n = p × q est instantané. Faire le chemin inverse, retrouver p et q à partir de n seul, c'est la
+  **factorisation**, et on ne connaît aucune méthode rapide pour de très grands nombres.
+- **Pourquoi la factorisation protège la clé privée :** la clé publique (n, e) est connue de tous. Pour
+  en déduire d, il faut φ = (p − 1)(q − 1), donc il faut connaître p et q. Sans eux, impossible de
+  calculer d : casser RSA revient (en pratique) à factoriser n.
+- **La « trappe » :** celui qui connaît p et q (le propriétaire) calcule d facilement ; les autres ne
+  peuvent pas.
+- **Ordre de grandeur :** notre casseur `rsaCasser` essaie les diviseurs 2, 3, 4… : il fait au plus √n
+  essais. Pour n = 55 ou 3233, c'est immédiat. Pour un n de 2048 bits (environ 617 chiffres), √n a
+  environ 308 chiffres : même avec tous les ordinateurs du monde, c'est irréalisable en un temps
+  raisonnable. C'est la **taille de n**, et non le secret de l'algorithme, qui fait la sécurité
+  (principe de Kerckhoffs : l'algorithme est public, seule la clé est secrète).
+- **Limite de notre version :** avec de petits nombres, n se factorise en quelques essais, et chaque
+  lettre étant chiffrée seule, c'est une simple substitution. Un vrai RSA utilise un grand n et un
+  remplissage (padding).
+
 ### Empreintes SHA-256 (partie B), onglet « SHA-256 »
 - **Code :** `crypto.subtle.digest("SHA-256", …)` du navigateur (bibliothèque standard), résultat converti en
   hexadécimal (`versHex`).
+
+#### Théorie : ce qu'est une fonction de hachage et pourquoi SHA-256 est solide
+SHA-256 transforme **n'importe quelle donnée** (un mot, un livre, un fichier de 1 Go) en une empreinte de
+**256 bits** (64 caractères hexadécimaux). Trois propriétés la rendent utile :
+
+- **Sens unique (résistance à la préimage) :** à partir de l'empreinte, on ne peut pas retrouver le
+  message. Le calcul dans un sens est rapide, mais il perd de l'information : une infinité de messages
+  possibles pour seulement 2²⁵⁶ empreintes. La seule attaque est d'**essayer** des messages jusqu'à
+  tomber sur la bonne empreinte, ce que fait notre bonus `casserMotDePasse` (456 976 essais pour 4 lettres
+  majuscules : faisable ; pour un mot de passe long et varié : hors de portée).
+- **Effet avalanche :** changer **un seul caractère** du message change environ la moitié des bits de
+  l'empreinte, sans lien visible avec l'ancienne. Exemples mesurés avec notre outil :
+
+| Message | Empreinte SHA-256 | Bits différents |
+|---|---|---|
+| abc | ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad | |
+| abd | a52d159f262b2c6ddb724a61840befc36eb30c88877a4030b65cbe86298449c9 | 122 sur 256 (≈ 48 %) |
+| BSD | 49d9777da612e1f4e9269fa9f93ea324a66f9dcc7722ad812de124ef3f266d93 | |
+| BSE | a44616f05ef4f6545d49ed023eb3c9a3fc4638ddab9c070de94ff615805da786 | 140 sur 256 (≈ 55 %) |
+
+  Cela empêche de « deviner » qu'un mot de passe est proche : deux messages presque identiques donnent
+  deux empreintes sans aucun rapport.
+- **Résistance aux collisions :** il est (pratiquement) impossible de trouver deux messages différents
+  de même empreinte. Par le paradoxe des anniversaires, il faudrait environ 2¹²⁸ essais.
+- **Déterministe :** le même message donne toujours la même empreinte. C'est ce qui permet de **comparer
+  deux fichiers** (empreintes égales = fichiers identiques) ou de vérifier un mot de passe sans le stocker.
+- **Fonctionnement interne (résumé) :** le message est complété (padding) puis découpé en blocs de 512
+  bits. Chaque bloc passe par 64 tours qui mélangent les bits (décalages, rotations, XOR, additions
+  modulo 2³²) avec huit registres de 32 bits ; le résultat d'un bloc alimente le suivant. Ce mélange
+  répété est ce qui produit l'effet avalanche.
+- **À ne pas confondre avec le chiffrement :** on ne peut pas « déchiffrer » une empreinte, il n'y a pas
+  de clé. Pour des mots de passe réels, on ajoute en plus un **sel** (valeur aléatoire) et on utilise
+  une fonction volontairement lente.
 
 #### Empreinte d'un texte
 - **Code :** `sha256Texte(texte)`. Le texte est haché tel quel, sans nettoyage.
