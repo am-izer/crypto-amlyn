@@ -6,7 +6,7 @@
 > à qui elle appartient en la comparant à toutes les empreintes de la promo, puis utiliser la clé du
 > coupable pour déchiffrer un message Vigenère qui cache un code.
 
-## ✅ Résultat en bref
+##  Résultat en bref
 
 | | |
 |---|---|
@@ -191,7 +191,7 @@ de la promo, c'est-à-dire où **aucun** score ne dépasse 0,60 (la réponse ser
 MYRTILLE dépasse le seuil, et le message déchiffré avec sa clé est une vraie phrase française, donc le
 coupable est bien dans la liste de suspects.
 
-## 5. 🖼️ Bonus : empreinte du coupable annotée
+## 5.  Bonus : empreinte du coupable annotée
 
 Voici l'empreinte de MYRTILLE. Le **rectangle rouge** montre l'endroit où le centre de la trace a été
 retrouvé, avec l'angle de rotation du meilleur score :
