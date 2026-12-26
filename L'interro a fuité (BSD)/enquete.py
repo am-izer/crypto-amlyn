@@ -2,8 +2,8 @@
 
 Usage :
     python enquete.py trace.png empreintes/
-Le dossier `empreintes/` contient une image par suspect, nommée avec la team et la clé,
-par exemple : team07_NOISETTE.png  (format : <nom>_<CLE>.png).
+Le dossier `empreintes/` contient une image par suspect, nommée avec sa clé,
+par exemple : NOISETTE.png (un nom du type team07_NOISETTE.png marche aussi).
 """
 import sys
 import glob

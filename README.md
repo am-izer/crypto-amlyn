@@ -248,6 +248,46 @@ SHA-256 transforme **n'importe quelle donnée** (un mot, un livre, un fichier de
 
 ---
 
+## Brique 4 · L'interro a fuité (empreinte digitale et Vigenère)
+
+Tout le TP 4 est dans le dossier `L'interro a fuité (BSD)`, qui a **son propre README** avec le
+compte rendu complet de l'enquête :
+
+👉 **[Lire le README du TP 4](L'interro%20a%20fuit%C3%A9%20%28BSD%29/README.md)**
+
+**Emplacement :** `L'interro a fuité (BSD)/README.md`, à la racine du dépôt, à côté de `index.html`.
+
+```
+crypto-amlyn/
+├── README.md                  ← ce fichier (briques 1 à 4)
+├── index.html, script.js, interface.js, style.css
+├── captures/
+└── L'interro a fuité (BSD)/
+    ├── README.md              ← compte rendu du TP 4
+    ├── enquete.py
+    ├── trace.png
+    ├── empreintes/            (49 suspects)
+    ├── scores.png
+    └── coupable_annote.png
+```
+
+On y trouve : le programme `enquete.py` (Python + OpenCV) et son fonctionnement, le tableau des
+49 scores avec le seuil, le piège du faux jumeau expliqué et l'empreinte du coupable annotée.
+
+| | |
+|---|---|
+| Coupable | Team 26, clé `MYRTILLE`, score 0,707 (seuil 0,60) |
+| Faux jumeaux | ORANGER (0,442), CUMIN (0,433) |
+| Code | **AUBERGINE** |
+
+```bash
+cd "L'interro a fuité (BSD)"
+pip install opencv-python
+python enquete.py trace.png empreintes
+```
+
+---
+
 ## Limites
 - Les casseurs (César, Vigenère) sont réglés pour le **français** : ils comparent le texte aux fréquences
   des lettres en français.
